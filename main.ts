@@ -28,51 +28,26 @@ const lenF=(nm,as)=>{if(as.length!==1)T(V);return t(ev(as[0])).length};
 const dtF=(nm,as)=>{if(as.length!==3)T(V);let y=w(ev(as[0])),m=w(ev(as[1])),d=w(ev(as[2]));if(y<1900||y>9999)T(U);let mos=y*12+(m-1),yy=F(mos/12),s=dfc(yy,mos-yy*12+1,1)+(d-1)-(-25569);if(s<61||s>2958465)T(U);return s};
 const dpF=(nm,as)=>{if(as.length!==1)T(V);let s=F(n(ev(as[0])));if(s<61||s>2958465)T(U);let d=cfd(s+(-25569));return nm==='YEAR'?d[0]:nm==='MONTH'?d[1]:d[2]};
 const G={SUM:ns,AVERAGE:ns,MIN:ns,MAX:ns,COUNT:cf,IF:ifF,VLOOKUP:vf,INDEX:indF,MATCH:mf,CONCAT:ccF,LEFT:lrF,RIGHT:lrF,LEN:lenF,DATE:dtF,YEAR:dpF,MONTH:dpF,DAY:dpF};
-const M=new Map();
-const gv=(c,r)=>{let k=r*32+c,e=M.get(k);if(!e)return null;if(e.inCycle)throw C;if(e.val!==undefined){if(e.val&&typeof e.val==='object')throw e.val;return e.val}let v;try{v=ev(e.ast)}catch(err){v=err};if(v==null)v=0;e.val=v;if(v&&typeof v==='object')throw v;return v};
+let M={};
+const gv=(c,r)=>{let k=r*32+c,e=M[k];if(!e)return null;if(e.inCycle)throw C;if(e.val!==undefined){if(e.val&&typeof e.val==='object')throw e.val;return e.val}let v;try{v=ev(e.ast)}catch(err){v=err};if(v==null)v=0;e.val=v;if(v&&typeof v==='object')throw v;return v};
 const gc=(c,r)=>{try{return gv(c,r)}catch(e){return e}};
 const gL=(n,h)=>{let l=[];if(n[0]==='r')l.push(h(n[1],n[2]));else if(n[0]==='g'){for(let r=n[2];r<=n[4];r++)for(let q=n[1];q<=n[3];q++)l.push(h(q,r))}else l.push(ev(n));return l},gl=n=>gL(n,gv),glc=n=>gL(n,gc);
 const fo=v=>v&&typeof v==='object'?v.e:v==null?'0':typeof v==='number'?v:typeof v==='boolean'?v?'TRUE':'FALSE':JSON.stringify(v);
 const I=process.env.MAKEFUN_INPUT_DIR??'/input',O=process.env.MAKEFUN_OUTPUT_DIR??'/output';
+const co=c=>c[0]==="'"?c.slice(1):c==='TRUE'?true:c==='FALSE'?false:/^-?\d+(\.\d+)?$/.test(c)?+c:c;
 for(let d of f.readdirSync(I).sort()){
 let ip=p.join(I,d,'workbook.txt');
 if(!f.existsSync(ip))continue;
-M.clear();let fcs=[];
+M={};let fcs=[];
 for(let line of f.readFileSync(ip,'utf8').split('\n')){
 let ti=line.indexOf('\t');if(ti<0)continue;let rf=line.slice(0,ti),ct=line.slice(ti+1);
-let x=rf.replace(/\$/g,''),c=x.charCodeAt(0)-65,r=+x.slice(1),k=r*32+c,cn;
-if(ct.startsWith('=')){
-let ast=parse(ct.slice(1));
-fcs.push({rf,c,r,ast});
-M.set(k,{c,r,ast,val:undefined,inCycle:false});
-}else{
-if(ct.startsWith("'"))cn=ct.slice(1);
-else if(ct==='TRUE')cn=true;
-else if(ct==='FALSE')cn=false;
-else if(/^-?\d+(\.\d+)?$/.test(ct))cn=+ct;
-else cn=ct;
-M.set(k,{c,r,const:cn,val:cn});
+let x=rf.replace(/\$/g,''),c=x.charCodeAt(0)-65,r=+x.slice(1),k=r*32+c;
+if(ct[0]==='='){let ast=parse(ct.slice(1));fcs.push({rf,c,r,ast});M[k]={c,r,ast,val:undefined,inCycle:false};}
+else{let v=co(ct);M[k]={c,r,const:v,val:v};}
 }
-}
-for(let f of fcs){
-let adj=new Set();cr(f.ast,adj);
-let q=[...adj],vis=new Set(adj),circ=false;
-while(q.length>0){
-let cur=q.pop();
-if(cur===f.r*32+f.c){circ=true;break}
-let cell=M.get(cur);
-if(cell&&cell.ast){
-let nxt=new Set();cr(cell.ast,nxt);
-for(let nx of nxt){if(!vis.has(nx)){vis.add(nx);q.push(nx)}}
-}
-}
-if(circ)M.get(f.r*32+f.c).inCycle=true;
-}
+const R=(k,t,s)=>{let d=new Set();cr((M[k]||{}).ast,d);for(let x of d){if(x===t)return 1;if(!s.has(x)){s.add(x);if(R(x,t,s))return 1}}return 0};
+for(let f of fcs){let k=f.r*32+f.c;if(R(k,k,new Set([k])))M[k].inCycle=true;}
 f.mkdirSync(p.join(O,d),{recursive:true});
-let out='';
-for(let f of fcs){
-let val;try{val=gv(f.c,f.r)}catch(err){val=err};
-out+=f.rf+'\t'+fo(val)+'\n';
-}
+let out='';for(let f of fcs){let v;try{v=gv(f.c,f.r)}catch(e){v=e}out+=f.rf+'\t'+fo(v)+'\n'}
 f.writeFileSync(p.join(O,d,'values.txt'),out);
 }

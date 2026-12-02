@@ -1,6 +1,7 @@
 import f from'node:fs';import p from'node:path';
 const V={e:'#VALUE!'},D={e:'#DIV/0!'},R={e:'#REF!'},N={e:'#NAME?'},A={e:'#N/A'},U={e:'#NUM!'},C={e:'#CIRC!'},F=Math.floor;
 const T=v=>{throw v};const K=v=>typeof v==='number'?0:typeof v==='string'?1:2;
+const J=v=>v&&typeof v==='object';
 const n=v=>typeof v==='number'?v:v==null?0:typeof v==='boolean'?v?1:0:(v=v.match(/^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(%?)\s*$/))?+v[1]*(v[2]?0.01:1):T(V);
 const t=v=>typeof v==='string'?v:v==null?'':typeof v==='boolean'?v?'TRUE':'FALSE':String(+(v.toPrecision(15)));
 const o=v=>typeof v==='boolean'?v:v==null?false:typeof v==='number'?v!==0:(v=v.toUpperCase())==='TRUE'?true:v==='FALSE'?false:T(V);
@@ -18,7 +19,7 @@ const ev=node=>{let k=node[0];if(k==='l')return node[1];if(k==='r')return gv(nod
 const ns=(nm,as)=>{let s=0,c=0,mn=Infinity,mx=-Infinity;for(let a of as){if(a[0]==='r'||a[0]==='g')for(let v of gl(a)){if(typeof v==='number'){s+=v;c++;if(v<mn)mn=v;if(v>mx)mx=v}}else{let v=n(ev(a));s+=v;c++;if(v<mn)mn=v;if(v>mx)mx=v}}s=fin(s);if(nm==='SUM')return s;if(nm==='AVERAGE')return c===0?T(D):fin(s/c);if(c===0)return 0;return nm==='MIN'?mn:mx};
 const cf=(nm,as)=>{let c=0;for(let a of as){if(a[0]==='r'||a[0]==='g'){for(let v of glc(a))if(typeof v==='number')c++}else{let v=ev(a);if(v!=null)try{n(v);c++}catch(e){}}}return c};
 const ifF=(nm,as)=>{if(as.length<2||as.length>3)T(V);if(o(ev(as[0]))){let v=ev(as[1]);return v==null?0:v}if(as.length<3)return false;let v=ev(as[2]);return v==null?0:v};
-const lr=(v,cs,t)=>{let rk=K(v),lst=-1;for(let i=0;i<cs.length;i++){let c=cs[i];if(c==null||(c&&typeof c==='object'))continue;let crk=K(c);if(crk!==rk)continue;if(t===0){if(cp('=',c,v))return i}else if(t===1){if(cp('<=',c,v))lst=i;else break}else{if(cp('>=',c,v))lst=i;else break}}return t===0?-1:lst};
+const lr=(v,cs,t)=>{let rk=K(v),lst=-1;for(let i=0;i<cs.length;i++){let c=cs[i];if(c==null||J(c))continue;let crk=K(c);if(crk!==rk)continue;if(t===0){if(cp('=',c,v))return i}else if(t===1){if(cp('<=',c,v))lst=i;else break}else{if(cp('>=',c,v))lst=i;else break}}return t===0?-1:lst};
 const vf=(nm,as)=>{if(as.length<3||as.length>4)T(V);let v=ev(as[0]);if(v==null)T(A);let rg=as[1];if(rg[0]!=='r'&&rg[0]!=='g')T(V);let col=w(ev(as[2])),ap=as.length>3?o(ev(as[3])):true;if(col<1)T(V);let W=rg[3]-rg[1]+1;if(col>W)T(R);let cells=glc(rg),keys=cells.filter((_,i)=>i%W===0);let idx=lr(v,keys,ap?1:0);if(idx<0)T(A);return gv(rg[1]+col-1,rg[2]+idx)};
 const indF=(nm,as)=>{if(as.length<2||as.length>3)T(V);let rg=as[0];if(rg[0]!=='r'&&rg[0]!=='g')T(V);let W=rg[3]-rg[1]+1,H=rg[4]-rg[2]+1,r,c;if(as.length===2){let v=w(ev(as[1]));if(H===1&&W>1){r=1;c=v}else{r=v;c=1}}else{r=w(ev(as[1]));c=w(ev(as[2]))}if(r<1||c<1)T(V);if(r>H||c>W)T(R);return gv(rg[1]+c-1,rg[2]+r-1)};
 const mf=(nm,as)=>{if(as.length<2||as.length>3)T(V);let v=ev(as[0]);if(v==null)T(A);let rg=as[1];if(rg[0]!=='r'&&rg[0]!=='g')T(V);let W=rg[3]-rg[1]+1,H=rg[4]-rg[2]+1;if(H>1&&W>1)T(A);let tp=as.length===3?Math.sign(w(ev(as[2]))):1,idx=lr(v,glc(rg),tp);return idx<0?T(A):idx+1};
@@ -29,10 +30,10 @@ const dtF=(nm,as)=>{if(as.length!==3)T(V);let y=w(ev(as[0])),m=w(ev(as[1])),d=w(
 const dpF=(nm,as)=>{if(as.length!==1)T(V);let s=F(n(ev(as[0])));if(s<61||s>2958465)T(U);let d=cfd(s+(-25569));return nm==='YEAR'?d[0]:nm==='MONTH'?d[1]:d[2]};
 const G={SUM:ns,AVERAGE:ns,MIN:ns,MAX:ns,COUNT:cf,IF:ifF,VLOOKUP:vf,INDEX:indF,MATCH:mf,CONCAT:ccF,LEFT:lrF,RIGHT:lrF,LEN:lenF,DATE:dtF,YEAR:dpF,MONTH:dpF,DAY:dpF};
 let M={};
-const gv=(c,r)=>{let k=r*32+c,e=M[k];if(!e)return null;if(e.inCycle)throw C;if(e.val!==undefined){if(e.val&&typeof e.val==='object')throw e.val;return e.val}let v;try{v=ev(e.ast)}catch(err){v=err};if(v==null)v=0;e.val=v;if(v&&typeof v==='object')throw v;return v};
+const gv=(c,r)=>{let k=r*32+c,e=M[k];if(!e)return null;if(e.inCycle)throw C;if(e.val!==undefined){if(J(e.val))throw e.val;return e.val}let v;try{v=ev(e.ast)}catch(err){v=err};if(v==null)v=0;e.val=v;if(J(v))throw v;return v};
 const gc=(c,r)=>{try{return gv(c,r)}catch(e){return e}};
 const gL=(n,h)=>{let l=[];if(n[0]==='r')l.push(h(n[1],n[2]));else if(n[0]==='g'){for(let r=n[2];r<=n[4];r++)for(let q=n[1];q<=n[3];q++)l.push(h(q,r))}else l.push(ev(n));return l},gl=n=>gL(n,gv),glc=n=>gL(n,gc);
-const fo=v=>v&&typeof v==='object'?v.e:v==null?'0':typeof v==='number'?v:typeof v==='boolean'?v?'TRUE':'FALSE':JSON.stringify(v);
+const fo=v=>J(v)?v.e:v==null?'0':typeof v==='number'?v:typeof v==='boolean'?v?'TRUE':'FALSE':JSON.stringify(v);
 const I=process.env.MAKEFUN_INPUT_DIR??'/input',O=process.env.MAKEFUN_OUTPUT_DIR??'/output';
 const co=c=>c[0]==="'"?c.slice(1):c==='TRUE'?true:c==='FALSE'?false:/^-?\d+(\.\d+)?$/.test(c)?+c:c;
 for(let d of f.readdirSync(I).sort()){
